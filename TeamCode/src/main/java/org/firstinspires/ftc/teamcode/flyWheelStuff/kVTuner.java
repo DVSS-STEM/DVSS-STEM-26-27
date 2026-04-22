@@ -1,0 +1,67 @@
+package org.firstinspires.ftc.teamcode.flyWheelStuff;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+/*
+    kVTuner class for the fine-tuning of our feed-forward power, MUST FIND kS FIRST!!!!!!
+
+    the kV value is controlled with a remote and the motor's power is set to that value + kS
+ */
+@TeleOp
+public class kVTuner extends OpMode {
+
+    public static double kS; // MUST MUST MUST MUST MUST SET THIS VALUE ONCE IT IS FOUND THROUGH TESTING
+    public static double kV = 0; // the big man himself, feed-forward
+    public double goalRPM = 4000; // FIGURE THIS OUT THROUGH TESTING TOO!!!!!!!
+    // a list of indent values to increment kV by
+    double[] increments = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
+    // the index in the aforementioned increment list
+    int increment = 0;
+    // flywheel object
+    flywheel flyWheel = new flywheel();
+    @Override
+    public void init() {
+        // gotta init our flywheel
+        flywheel.init(hardwareMap);
+    }
+
+    // loop of user changing value of kV, setting motor power, and then repeating until we find a perfect value for kV
+    @Override
+    public void loop() {
+        // setting power according to our control system
+        flyWheel.setMotorPower(kV * goalRPM + kS);
+
+        telemetry.addData("kV:", kV); // kV
+        telemetry.addData("target RPM:", goalRPM);
+        telemetry.addData("flywheel RPM:", flyWheel.getRPM()); // speed in RPM and ticks/second (on next line)
+        telemetry.addData("flywheel RPM (clicks/second):", flyWheel.getTicksPerSecond());
+        telemetry.addData("current increment amount:", increments[increment]); // displaying current increment amount for user
+
+        telemetry.update();
+
+        // a sets to full speed, b sets to half speed
+        if(gamepad1.a) {
+            goalRPM = 4000; // CHANGE FULL SPEED LATER
+        } else if(gamepad1.b) {
+            goalRPM = 2000;
+        }
+
+        // up/down, increasing kV. NOTE: might need to reverse the flywheel to avoid working with negatives
+        if(gamepad1.dpad_up) {
+            kV += increments[increment];
+        } else if(gamepad1.dpad_down) {
+            kV -= increments[increment];
+        }
+
+        // left/right changes increment
+        if(gamepad1.dpad_right) {
+            increment = (increment + 1) % increments.length; // add to increment, modulo to set back to 0 if you go overboard
+        } else if(gamepad1.dpad_left) {
+            increment = (increment - 1) % increments.length; // subtract from increment, modulo sets it back to 0 once an increment of -5 is reached, meaning it works if you try to decrease below zero too
+        }
+
+    }
+}
+
+
