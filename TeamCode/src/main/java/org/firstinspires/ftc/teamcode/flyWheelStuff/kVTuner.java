@@ -11,13 +11,14 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 @TeleOp
 public class kVTuner extends OpMode {
 
-    public static double kS; // MUST MUST MUST MUST MUST SET THIS VALUE ONCE IT IS FOUND THROUGH TESTING
+    public static double kS = 0.0874; // MUST MUST MUST MUST MUST SET THIS VALUE ONCE IT IS FOUND THROUGH TESTING
     public static double kV = 0; // the big man himself, feed-forward
-    public double goalRPM = 4000; // FIGURE THIS OUT THROUGH TESTING TOO!!!!!!!
+    public double goalRPM = 2350; // FIGURE THIS OUT THROUGH TESTING TOO!!!!!!!
     // a list of indent values to increment kV by
-    double[] increments = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
+    //double[] increments = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
     // the index in the aforementioned increment list
     int increment = 0;
+    double hoodPosition = 20;
     // flywheel object
     flywheel flyWheel = new flywheel();
     @Override
@@ -31,29 +32,31 @@ public class kVTuner extends OpMode {
     public void loop() {
         // setting power according to our control system
         flyWheel.setMotorPower(kV * goalRPM + kS);
-
-        telemetry.addData("kV:", kV); // kV
+        double error = goalRPM - flyWheel.getRPM();
+        telemetry.addData("kV:", kV); // kV remember to divide kv by ten to get value
         telemetry.addData("target RPM:", goalRPM);
         telemetry.addData("flywheel RPM:", flyWheel.getRPM()); // speed in RPM and ticks/second (on next line)
-        telemetry.addData("flywheel RPM (clicks/second):", flyWheel.getTicksPerSecond());
-        telemetry.addData("current increment amount:", increments[increment]); // displaying current increment amount for user
+        //telemetry.addData("flywheel RPM (clicks/second):", flyWheel.getTicksPerSecond());
+
+        telemetry.addData("error:", error);
+        //telemetry.addData("current increment amount:", increments[increment]); // displaying current increment amount for user
 
         telemetry.update();
 
         // a sets to full speed, b sets to half speed
         if(gamepad1.a) {
-            goalRPM = 4000; // CHANGE FULL SPEED LATER
+            goalRPM = 2350; // CHANGE FULL SPEED LATER
         } else if(gamepad1.b) {
-            goalRPM = 2000;
+            goalRPM = 1100;
         }
 
         // up/down, increasing kV. NOTE: might need to reverse the flywheel to avoid working with negatives
-        if(gamepad1.dpad_up) {
-            kV += increments[increment];
-        } else if(gamepad1.dpad_down) {
-            kV -= increments[increment];
+        if(gamepad1.dpadUpWasReleased()) {
+            kV += 0.00001;
+        } else if(gamepad1.dpadDownWasReleased()) {
+            kV -= 0.00001;
         }
-
+/*
         // left/right changes increment
         if(gamepad1.dpad_right) {
             increment = (increment + 1) % increments.length; // add to increment, modulo to set back to 0 if you go overboard
@@ -61,6 +64,11 @@ public class kVTuner extends OpMode {
             increment = (increment - 1) % increments.length; // subtract from increment, modulo sets it back to 0 once an increment of -5 is reached, meaning it works if you try to decrease below zero too
         }
 
+        // right stick will control hood angle
+        //hoodPosition += gamepad1.right_stick_y;
+        //flyWheel.setHoodAngle(hoodPosition);
+
+ */
     }
 }
 

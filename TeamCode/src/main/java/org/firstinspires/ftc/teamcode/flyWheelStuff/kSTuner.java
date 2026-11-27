@@ -21,7 +21,7 @@ public class kSTuner extends OpMode {
     double[] increments = {0.000001, 0.00001, 0.0001, 0.001, 0.01};
     // the index in the aforementioned increment list
     int increment = 0;
-    double hoodPosition = 5;
+    //double hoodPosition = 20;
     // flywheel object
     flywheel flyWheel = new flywheel();
     @Override
@@ -40,27 +40,27 @@ public class kSTuner extends OpMode {
         telemetry.addData("flywheel RPM:", flyWheel.getRPM()); // speed in RPM and ticks/second (on next line)
         telemetry.addData("flywheel RPM (clicks/second):", flyWheel.getTicksPerSecond());
         telemetry.addData("current increment amount:", increments[increment]); // displaying current increment amount for user
-        telemetry.addData("hoodPosition:", flyWheel.getHoodAngle());
+        //telemetry.addData("hoodPosition:", flyWheel.getHoodAngle());
 
         telemetry.update();
 
         // up/down, increasing kS. NOTE: might need to reverse the flywheel to avoid working with negatives
-        if(gamepad1.dpad_up) {
+        if(gamepad1.dpadUpWasReleased()) {
             kS += increments[increment];
-        } else if(gamepad1.dpad_down) {
+        } else if(gamepad1.dpadDownWasReleased()) {
             kS -= increments[increment];
         }
 
         // left/right changes increment
-        if(gamepad1.dpadRightWasPressed()) {
-            increment = (increment + 1) % (increments.length - 1); // add to increment, modulo to set back to 0 if you go overboard
+        if(gamepad1.dpadRightWasReleased()) {
+            increment = (increment + 1) % increments.length; // add to increment, modulo to set back to 0 if you go overboard
         } else if(gamepad1.dpadLeftWasPressed()) {
-            increment = (increment - 1) % (increments.length - 1); // subtract from increment, modulo sets it back to 0 once an increment of -5 is reached, meaning it works if you try to decrease below zero too
+            increment = (increment - 0) % increments.length; // subtract from increment, modulo sets it back to 0 once an increment of -5 is reached, meaning it works if you try to decrease below zero too
         }
 
         // right stick will control hood angle
-        hoodPosition += gamepad1.right_stick_y;
-
+        //hoodPosition += gamepad1.right_stick_y;
+        //flyWheel.setHoodAngle(hoodPosition);
     }
 }
 

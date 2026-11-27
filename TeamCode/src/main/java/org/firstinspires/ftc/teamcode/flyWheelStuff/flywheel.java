@@ -24,62 +24,39 @@ import com.qualcomm.robotcore.hardware.Servo;
  */
 public class flywheel {
     private static DcMotorEx flyWheelMotor;
-    private static Servo hoodServo;
-
     private int encoderCPM = 28; // 28 clicks per revolution on our REV motors
     private double gearRatio = 1; // 1:1 gear ratio
-    private double hoodRatio = 38 / 300; // our hood servo has 38 teeth to the hood's 300 (if completed)
-    private double hoodOffset = 5; // the offset of the hoodangle onto the projected angle determined by servoPos * ratio
-    private double kS, kV, kP; // our doubles (will be defined later once the values are EXTREMELY FINE TUNED)
+    public static double kS = 0.08740; // MUST MUST MUST MUST MUST SET THIS VALUE ONCE IT IS FOUND THROUGH TESTING
+    public static double kV = 0.00022; // MUST MUST MUST MUST MUST SET THIS VALUE ONCE IT IS FOUND THROUGH TESTING
+    public static double kP = 0.00499; // our doubles (will be defined later once the values are EXTREMELY FINE TUNED)
 
-    /*
-        init method, must be called after class is created
-     */
-    public static void init(HardwareMap Map){
+
+
+
+    public static void init(HardwareMap Map) {
         flyWheelMotor = Map.get(DcMotorEx.class, "flyWheelMotor");
 
         flyWheelMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // because we are doing our own motor controls distinct from regular PIDF we actually can't run using the encoder
-        flyWheelMotor.setDirection(DcMotorSimple.Direction.REVERSE); // our flywheel motor has to be reversed
-
-        hoodServo = Map.servo.get("hoodServo"); // grabbing our servo
+        //flyWheelMotor.setDirection(DcMotorSimple.Direction.REVERSE); // our flywheel motor has to be reversed
     }
-
-    /*
-        getTicksPerSecond, a method which returns the ticks per second returned by the encoder
-     */
     public double getTicksPerSecond(){
         return flyWheelMotor.getVelocity();
     }
 
-    /*
-        getRPM, same function as before but converts the speed returned from Ticks/s to RPM
-     */
     public double getRPM(){
         return ((getTicksPerSecond()/encoderCPM) * 60) / gearRatio;
     }
-
-    /*
-        setMotorPower, takes a double and sets the power of the motors to it
-
-        This one will primarily be used for testing, and another velocity function made later that sets the velocity of the flywheel WITH TUNING
-     */
     public void setMotorPower(double power){
         flyWheelMotor.setPower(power);
     }
+    public void setTunedFlyVelocity (double goalRPM){
+        double feedForward = kV * goalRPM + kS; // calculating what is needed to get up to speed
+        double error = goalRPM - (this.getRPM()); // how far off are we?
+        double feedBack = kP * error; // multiplying that by proportional to get the power we need to supply to fix our error
+        flyWheelMotor.setPower(feedForward + feedBack);
 
-    /*
-        getHoodAngle, returns the angle of the hood by obtaining the angle of the servo (in degrees)
-     */
-    public double getHoodAngle() {
-        return hoodServo.getPosition() * 180 / Math.PI * hoodRatio + hoodOffset; // multiplies the servo'e rotation by the hood's and then adds the offset
     }
 
-    /*
-        setHoodAngle, allows the user to set the desired angle of the hood, rather than that of the servo (must be converted to radians)
-     */
-    public void setHoodAngle(double pos) {
-        hoodServo.setPosition((pos - hoodOffset) / hoodRatio * Math.PI / 180); // does the opposite math of our getter function to obtain the servo angle required
-    }
 }
 
 
