@@ -16,29 +16,29 @@ import java.util.List;
 
 public class ThreeWheelTuner extends Procedure {
 
-    private static String leftEncoderName = "lf";
-    private static String rightEncoderName = "rr";
-    private static String strafeEncoderName = "lr";
-    private static String frontLeftName = "lf";
-    private static String backLeftName = "lr";
-    private static String frontRightName = "rf";
-    private static String backRightName = "rr";
+    private static String leftEncoderName = "frontLeftMotor";
+    private static String rightEncoderName = "frontRightMotor";
+    private static String strafeEncoderName = "intakeMotor";
+    private static String frontLeftName = "frontLeftMotor";
+    private static String backLeftName = "backLeftMotor";
+    private static String frontRightName = "frontRightMotor";
+    private static String backRightName = "backRightMotor";
 
     public ThreeWheelTuner() {
-        super("Three Wheel Tuner", "Tune three odometry pods");
+        super("Three Wheel Tuner - Team 27831 - Gerrit", "Tune three odometry pods");
     }
 
     @Override
     public void run() throws InterruptedException {
         Inputs setup = inputs("Encoder Setup",
                 "Set the motor ports that the three odometry encoders are plugged into.");
-        Inputs.Field<String> leftEncoder = setup.s("Left Encoder Motor Name").withDefault("lf");
-        Inputs.Field<String> rightEncoder = setup.s("Right Encoder Motor Name").withDefault("rr");
-        Inputs.Field<String> strafeEncoder = setup.s("Strafe Encoder Motor Name").withDefault("lr");
-        Inputs.Field<String> frontLeft = setup.s("Front Left Drive Motor Name").withDefault("lf");
-        Inputs.Field<String> backLeft = setup.s("Back Left Drive Motor Name").withDefault("lr");
-        Inputs.Field<String> frontRight = setup.s("Front Right Drive Motor Name").withDefault("rf");
-        Inputs.Field<String> backRight = setup.s("Back Right Drive Motor Name").withDefault("rr");
+        Inputs.Field<String> leftEncoder = setup.s("Left Encoder Motor Name").withDefault("frontLeftMotor");
+        Inputs.Field<String> rightEncoder = setup.s("Right Encoder Motor Name").withDefault("frontRightMotor");
+        Inputs.Field<String> strafeEncoder = setup.s("Strafe Encoder Motor Name").withDefault("intakeMotor");
+        Inputs.Field<String> frontLeft = setup.s("Front Left Drive Motor Name").withDefault("frontLeftMotor");
+        Inputs.Field<String> backLeft = setup.s("Back Left Drive Motor Name").withDefault("backLeftMotor");
+        Inputs.Field<String> frontRight = setup.s("Front Right Drive Motor Name").withDefault("frontRightMotor");
+        Inputs.Field<String> backRight = setup.s("Back Right Drive Motor Name").withDefault("backRightMotor");
         awaitInputs(setup);
         leftEncoderName = leftEncoder.get();
         rightEncoderName = rightEncoder.get();
@@ -139,9 +139,10 @@ public class ThreeWheelTuner extends Procedure {
     }
 
     private List<Double> measure(String pod, double distance) throws InterruptedException {
-        List<Double> measured = runOpMode(new ThreeWheelResolution(pod, distance));
+        ThreeWheelResolution opMode = new ThreeWheelResolution(pod, distance);
+        List<Double> measured = runOpMode(opMode);
         if (measured == null) {
-            abort(pod + " stage ended without a nonzero measurement. Check the displayed ticks, complete the push, then press Stop.");
+            abort(pod + " stage failed! " + opMode.lastDebug);
             return null;
         }
         return measured;
@@ -169,10 +170,8 @@ public class ThreeWheelTuner extends Procedure {
         });
     }
 
+
     static ThreeWheelLocalizer localizer(HardwareMap map, ThreeWheelConfig config) {
-        for (LynxModule hub : map.getAll(LynxModule.class)) {
-            hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
-        }
         for (String name : new String[]{frontLeftName, backLeftName, frontRightName, backRightName}) {
             DcMotorEx motor = map.tryGet(DcMotorEx.class, name);
             if (motor == null) {
@@ -181,122 +180,178 @@ public class ThreeWheelTuner extends Procedure {
             motor.setPower(0);
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         }
-        return new ThreeWheelLocalizer(map, config);
-    }
-}
-
-class ThreeWheelResolution extends TuningOpMode<List<Double>> {
-
-    String pod;
-    double distance;
-
-    ThreeWheelResolution(String pod, double distance) {
-        super(pod + " Encoder Resolution and Direction",
-                "After Start, push the robot " + (pod.equals("Strafe") ? "left " : "forward ") +
-                        distance + " inches exactly without turning. Stop moving, press Stop to save this measurement.", true);
-        this.pod = pod;
-        this.distance = distance;
+        for (String encName : new String[]{leftEncoderName, rightEncoderName, strafeEncoderName}) {
+            DcMotorEx enc = map.tryGet(DcMotorEx.class, encName);
+            if (enc != null) {
+                enc.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            }
+        }
+        ThreeWheelLocalizer loc = new ThreeWheelLocalizer(map, config);
+        for (LynxModule hub : map.getAll(LynxModule.class)) {
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+        }
+        return loc;
     }
 
-    @Override
-    protected List<Double> runTuningOpMode() {
-        ThreeWheelConfig config = ThreeWheelTuner.config(!pod.equals("Right"), 1.0, 1.0,
-                Encoder.FORWARD, Encoder.FORWARD, Encoder.FORWARD);
-        ThreeWheelLocalizer localizer = ThreeWheelTuner.localizer(hardwareMap, config);
-        localizer.setPose(new Pose(0, 0));
-        Pose position = null;
+    class ThreeWheelResolution extends TuningOpMode<List<Double>> {
 
-        waitForStart();
-        while (!isStopRequested()) {
+        String pod;
+        double distance;
+        volatile String lastDebug = "opMode did not finish";
+
+        ThreeWheelResolution(String pod, double distance) {
+            super(pod + " Encoder Resolution and Direction",
+                    "After Start, push the robot " + (pod.equals("Strafe") ? "left " : "forward ") +
+                            distance + " inches exactly without turning. Stop moving, press Stop to save this measurement.", true);
+            this.pod = pod;
+            this.distance = distance;
+        }
+
+        @Override
+        protected List<Double> runTuningOpMode() {
+            for (String name : new String[]{frontLeftName, backLeftName, frontRightName, backRightName}) {
+                DcMotorEx motor = hardwareMap.tryGet(DcMotorEx.class, name);
+                if (motor != null) {
+                    motor.setPower(0);
+                    motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+                }
+            }
+
+            List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
+            for (LynxModule hub : hubs) {
+                hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+            }
+
+            DcMotorEx leftEnc = hardwareMap.get(DcMotorEx.class, leftEncoderName);
+            DcMotorEx rightEnc = hardwareMap.get(DcMotorEx.class, rightEncoderName);
+            DcMotorEx strafeEnc = hardwareMap.get(DcMotorEx.class, strafeEncoderName);
+
+            leftEnc.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            rightEnc.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            strafeEnc.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+            DcMotorEx targetEnc = pod.equals("Left") ? leftEnc
+                    : pod.equals("Right") ? rightEnc
+                    : strafeEnc;
+            String targetName = pod.equals("Left") ? leftEncoderName
+                    : pod.equals("Right") ? rightEncoderName
+                    : strafeEncoderName;
+
+            waitForStart();
+
+            int startL = leftEnc.getCurrentPosition();
+            int startR = rightEnc.getCurrentPosition();
+            int startS = strafeEnc.getCurrentPosition();
+            int startTicks = targetEnc.getCurrentPosition();
+
+            int endL = startL, endR = startR, endS = startS, endTicks = startTicks;
+            int loops = 0;
+
+            while (!isStopRequested()) {
+                for (LynxModule hub : hubs) {
+                    hub.clearBulkCache();
+                }
+                endL = leftEnc.getCurrentPosition();
+                endR = rightEnc.getCurrentPosition();
+                endS = strafeEnc.getCurrentPosition();
+                endTicks = targetEnc.getCurrentPosition();
+                loops++;
+            }
+
+            double movement = endTicks - startTicks;
+            lastDebug = "target=" + targetName
+                    + " | dL=" + (endL - startL)
+                    + " dR=" + (endR - startR)
+                    + " dS=" + (endS - startS)
+                    + " | loops=" + loops;
+
+            if (movement == 0.0) {
+                return null;
+            }
+            return List.of(Math.abs(movement / distance), movement < 0 ? Encoder.REVERSE : Encoder.FORWARD);
+        }
+    }
+
+    class ThreeWheelOffsets extends TuningOpMode<List<Double>> {
+
+        boolean left;
+        double forward;
+        double strafe;
+        double leftDirection;
+        double rightDirection;
+        double strafeDirection;
+
+        ThreeWheelOffsets(boolean left, double forward, double strafe,
+                          double leftDirection, double rightDirection, double strafeDirection) {
+            super((left ? "Left" : "Right") + " Pod Offset Identification",
+                    "After Start, rotate exactly 180 degrees counterclockwise about the robot center. " +
+                            "Keep that center fixed. Stop moving, press Stop to save this measurement.", true);
+            this.left = left;
+            this.forward = forward;
+            this.strafe = strafe;
+            this.leftDirection = leftDirection;
+            this.rightDirection = rightDirection;
+            this.strafeDirection = strafeDirection;
+        }
+
+        @Override
+        protected List<Double> runTuningOpMode() {
+            ThreeWheelConfig config = ThreeWheelTuner.config(left, forward, strafe,
+                    leftDirection, rightDirection, strafeDirection);
+            ThreeWheelLocalizer localizer = ThreeWheelTuner.localizer(hardwareMap, config);
+            List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
+            localizer.setPose(new Pose(0, 0));
             localizer.update();
-            position = localizer.pose();
+            Pose position = null;
+
+            waitForStart();
+            while (!isStopRequested()) {
+                for (LynxModule hub : hubs) {
+                    hub.clearBulkCache();
+                }
+                localizer.update();
+                position = localizer.pose();
+            }
+
+            if (position == null) {
+                return null;
+            }
+            return List.of(-position.x() / Math.PI, position.y() / Math.PI);
         }
-
-        if (position == null) {
-            return null;
-        }
-        double movement = pod.equals("Strafe") ? position.y() : position.x();
-        if (movement == 0.0) {
-            return null;
-        }
-        return List.of(Math.abs(movement / distance), movement < 0 ? Encoder.REVERSE : Encoder.FORWARD);
-    }
-}
-
-class ThreeWheelOffsets extends TuningOpMode<List<Double>> {
-
-    boolean left;
-    double forward;
-    double strafe;
-    double leftDirection;
-    double rightDirection;
-    double strafeDirection;
-
-    ThreeWheelOffsets(boolean left, double forward, double strafe,
-                      double leftDirection, double rightDirection, double strafeDirection) {
-        super((left ? "Left" : "Right") + " Pod Offset Identification",
-                "After Start, rotate exactly 180 degrees counterclockwise about the robot center. " +
-                        "Keep that center fixed. Stop moving, press Stop to save this measurement.", true);
-        this.left = left;
-        this.forward = forward;
-        this.strafe = strafe;
-        this.leftDirection = leftDirection;
-        this.rightDirection = rightDirection;
-        this.strafeDirection = strafeDirection;
     }
 
-    @Override
-    protected List<Double> runTuningOpMode() {
-        ThreeWheelConfig config = ThreeWheelTuner.config(left, forward, strafe,
-                leftDirection, rightDirection, strafeDirection);
-        ThreeWheelLocalizer localizer = ThreeWheelTuner.localizer(hardwareMap, config);
-        localizer.setPose(new Pose(0, 0));
-        localizer.update();
-        Pose position = null;
+    class ThreeWheelTurn extends TuningOpMode<Double> {
 
-        waitForStart();
-        while (!isStopRequested()) {
+        ThreeWheelConfig config;
+
+        ThreeWheelTurn(ThreeWheelConfig config) {
+            super("Turn Multiplier Identification",
+                    "After Start, rotate exactly 360 degrees counterclockwise. " +
+                            "Stop moving, press Stop to save this measurement.", true);
+            this.config = config;
+        }
+
+        @Override
+        protected Double runTuningOpMode() {
+            ThreeWheelLocalizer localizer = ThreeWheelTuner.localizer(hardwareMap, config);
+            List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
+            localizer.setPose(new Pose(0, 0));
             localizer.update();
-            position = localizer.pose();
+            double startHeading = localizer.getTotalHeading();
+            Double heading = null;
+
+            waitForStart();
+            while (!isStopRequested()) {
+                for (LynxModule hub : hubs) {
+                    hub.clearBulkCache();
+                }
+                localizer.update();
+                heading = localizer.getTotalHeading();
+            }
+
+            if (heading == null || heading <= startHeading) {
+                return null;
+            }
+            return config.turnTicksToRadians.get() * (2.0 * Math.PI) / (heading - startHeading);
         }
-
-        if (position == null) {
-            return null;
-        }
-        return List.of(-position.x() / Math.PI, position.y() / Math.PI);
-    }
-}
-
-class ThreeWheelTurn extends TuningOpMode<Double> {
-
-    ThreeWheelConfig config;
-
-    ThreeWheelTurn(ThreeWheelConfig config) {
-        super("Turn Multiplier Identification",
-                "After Start, rotate exactly 360 degrees counterclockwise. " +
-                        "Stop moving, press Stop to save this measurement.", true);
-        this.config = config;
-    }
-
-    @Override
-    protected Double runTuningOpMode() {
-        ThreeWheelLocalizer localizer = ThreeWheelTuner.localizer(hardwareMap, config);
-        localizer.setPose(new Pose(0, 0));
-        localizer.update();
-        double startHeading = localizer.getTotalHeading();
-        Double heading = null;
-
-        waitForStart();
-        while (!isStopRequested()) {
-            localizer.update();
-            heading = localizer.getTotalHeading();
-        }
-
-        if (heading == null || heading <= startHeading) {
-            return null;
-        }
-        return config.turnTicksToRadians.get() * (2.0 * Math.PI) / (heading - startHeading);
-    }
-}
-
-
+    }}

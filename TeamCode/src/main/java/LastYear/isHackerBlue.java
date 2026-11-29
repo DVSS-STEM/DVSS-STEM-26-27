@@ -1,5 +1,5 @@
 package LastYear;
-
+/*
 //imports
 //eventloop components
 
@@ -50,11 +50,11 @@ public class isHackerBlue extends LinearOpMode {
     static final double ROBOT_RADIUS_M = 228.6;
 
 
-    /*
-    double a = 10.0;
-    double b = 10.0;
-    double c = 0.05; // 0.05
-    double d = 0.000357143;*/
+
+    //double a = 10.0;
+    //double b = 10.0;
+    //double c = 0.05; // 0.05
+    //double d = 0.000357143;
 
     VisionPortal visionPortal;
     AprilTagProcessor aprilTag;
@@ -163,12 +163,12 @@ public class isHackerBlue extends LinearOpMode {
                 fly_dir = 0;
             }
 
-            /*
-            if (gamepad1.b && !fly_on && fly_dir>0 && !lastFlyReverse){
-                fly_dir = -1.0;
-            } else if (gamepad1.b && !fly_on && fly_dir<0 && !lastFlyReverse){
-                fly_dir = 1.0;
-            } */
+
+            //if (gamepad1.b && !fly_on && fly_dir>0 && !lastFlyReverse){
+            //    fly_dir = -1.0;
+            //} else if (gamepad1.b && !fly_on && fly_dir<0 && !lastFlyReverse){
+            //    fly_dir = 1.0;
+            //}
 
             if ((gamepad1.dpad_up || -gamepad2.left_stick_y > 0) && !last_up && (flyWheelMotor.getPower() < 1)){
                 fly_pow += 70;
@@ -252,22 +252,22 @@ public class isHackerBlue extends LinearOpMode {
                 fly_pow = 1760;
                 fly_dir = 1;
             }
-            /*
-            if(gamepad2.dpad_down) {
-                hoodServo.setPosition(36 * Math.PI / 180);
-                fly_pow = 0.9;
-            }
-            if(gamepad2.dpad_right) {
-                hoodServo.setPosition(39 * Math.PI / 180);
-                fly_pow = 0.9;
-            } */
-            /*
-            if (fly_on){
-                flywheelPower = 1.00*fly_dir*fly_pow;
-            } else{
-                flywheelPower = 0.00;
-            }
-            */
+
+            //if(gamepad2.dpad_down) {
+            //    hoodServo.setPosition(36 * Math.PI / 180);
+            //    fly_pow = 0.9;
+            //}
+            //if(gamepad2.dpad_right) {
+            //    hoodServo.setPosition(39 * Math.PI / 180);
+            //    fly_pow = 0.9;
+            //}
+
+            //if (fly_on){
+            //    flywheelPower = 1.00*fly_dir*fly_pow;
+            //} else{
+            //    flywheelPower = 0.00;
+            //}
+
             flywheelPower = 1.00*fly_dir*fly_pow;
 
 
@@ -306,7 +306,7 @@ public class isHackerBlue extends LinearOpMode {
         }
     }
 
-    /** * Returns the yaw angle (degrees) of the specified AprilTag ID. * Returns null if the tag is not found or pose is unavailable. */
+    // * Returns the yaw angle (degrees) of the specified AprilTag ID. * Returns null if the tag is not found or pose is unavailable.
     private Double getTagYaw(int tagId) {
         List<AprilTagDetection> detections = aprilTag.getDetections();
         for (AprilTagDetection detection : detections) {
@@ -334,7 +334,7 @@ public class isHackerBlue extends LinearOpMode {
 
                 x = Math.atan(xc/yc)*(180/Math.PI);
 
-                return x;*/
+                return x;*//*
             }
 
         }
@@ -399,7 +399,7 @@ public class isHackerBlue extends LinearOpMode {
         backLeftMotor = hardwareMap.dcMotor.get("frontRightMotor");
         frontRightMotor = hardwareMap.dcMotor.get("backLeftMotor");
         backRightMotor = hardwareMap.dcMotor.get("frontLeftMotor");
-        */
+        *//*
         frontLeftMotor = hardwareMap.get(DcMotorEx.class, "backRightMotor");
         backLeftMotor = hardwareMap.get(DcMotorEx.class, "frontRightMotor");
         frontRightMotor = hardwareMap.get(DcMotorEx.class, "backLeftMotor");
@@ -428,3 +428,6 @@ public class isHackerBlue extends LinearOpMode {
         flyWheelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 }
+
+
+*/

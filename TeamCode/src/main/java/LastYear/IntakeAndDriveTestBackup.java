@@ -91,16 +91,16 @@ public class IntakeAndDriveTestBackup extends LinearOpMode {
 
             // Denominator scales powers down if the total exceeds 1.0
             double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1);
-            double maxVelocity = 1;
+            double maxVelocity = 2000;
             double frontLeftPower = ((y + x + rx)/ denominator)*maxVelocity;
             double backLeftPower = ((-y + x - rx) / denominator)*maxVelocity;
             double frontRightPower = ((y - x - rx) / denominator)*maxVelocity;
             double backRightPower = ((-y - x + rx) / denominator)*maxVelocity;
 
-            frontLeftMotor.setPower(-frontLeftPower);
-            backLeftMotor.setPower(backLeftPower);
-            frontRightMotor.setPower(-frontRightPower);
-            backRightMotor.setPower(backRightPower);
+            frontLeftMotor.setVelocity(-frontLeftPower);
+            backLeftMotor.setVelocity(backLeftPower);
+            frontRightMotor.setVelocity(-frontRightPower);
+            backRightMotor.setVelocity(backRightPower);
             //}
 
 
