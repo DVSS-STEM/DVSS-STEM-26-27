@@ -16,7 +16,7 @@ public class odoTest extends LinearOpMode {
     public void runOpMode() {
         // 1. Map the encoders to the exact names in your Robot Configuration
         leftEncoder = hardwareMap.get(DcMotorEx.class, "frontLeftMotor");
-        rightEncoder = hardwareMap.get(DcMotorEx.class, "frontRightMotor");
+        rightEncoder = hardwareMap.get(DcMotorEx.class, "space");
         backEncoder = hardwareMap.get(DcMotorEx.class, "intakeMotor");
 
         // 2. Reset encoder ticks to 0

@@ -17,7 +17,7 @@ import java.util.List;
 public class ThreeWheelTuner extends Procedure {
 
     private static String leftEncoderName = "frontLeftMotor";
-    private static String rightEncoderName = "frontRightMotor";
+    private static String rightEncoderName = "space";
     private static String strafeEncoderName = "intakeMotor";
     private static String frontLeftName = "frontLeftMotor";
     private static String backLeftName = "backLeftMotor";
@@ -33,7 +33,7 @@ public class ThreeWheelTuner extends Procedure {
         Inputs setup = inputs("Encoder Setup",
                 "Set the motor ports that the three odometry encoders are plugged into.");
         Inputs.Field<String> leftEncoder = setup.s("Left Encoder Motor Name").withDefault("frontLeftMotor");
-        Inputs.Field<String> rightEncoder = setup.s("Right Encoder Motor Name").withDefault("frontRightMotor");
+        Inputs.Field<String> rightEncoder = setup.s("Right Encoder Motor Name").withDefault("space");
         Inputs.Field<String> strafeEncoder = setup.s("Strafe Encoder Motor Name").withDefault("intakeMotor");
         Inputs.Field<String> frontLeft = setup.s("Front Left Drive Motor Name").withDefault("frontLeftMotor");
         Inputs.Field<String> backLeft = setup.s("Back Left Drive Motor Name").withDefault("backLeftMotor");

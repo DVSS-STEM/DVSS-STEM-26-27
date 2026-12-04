@@ -18,7 +18,7 @@ public class Constants {
 
     public static ThreeWheelConfig localizerConfig = new ThreeWheelConfig(c -> {
         c.leftEncoderName.set("frontLeftMotor");
-        c.rightEncoderName.set("frontRightMotor");
+        c.rightEncoderName.set("space");
         c.strafeEncoderName.set("intakeMotor");
         c.leftPodY.set(7.0625);
         c.rightPodY.set(-7.0625);
@@ -33,8 +33,8 @@ public class Constants {
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {
                 Controller primaryTranslationalForward = Controller.proportional(0.42144693605786204);
-                Controller secondaryTranslationalForward = Controller.proportional(0.1557133816038468);
-                Controller primaryTranslationalLateral = Controller.proportional(1.3350713056356722);
+                Controller secondaryTranslationalForward = Controller.proportional(0.1957133816038468);
+                Controller primaryTranslationalLateral = Controller.proportional(1.8350713056356722);
                 Controller secondaryTranslationalLateral = Controller.proportional(0.4932731736700812);
 
                 c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
@@ -53,6 +53,7 @@ public class Constants {
                 c.maxAchievableStrafeVelocity.set(57.30042569189717);
                 c.naturalForwardDeceleration.set(56.91879830290208);
                 c.naturalStrafeDeceleration.set(81.63343860193366);
+                c.maxBrakingPower.set(0.15);
             }
     );
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
