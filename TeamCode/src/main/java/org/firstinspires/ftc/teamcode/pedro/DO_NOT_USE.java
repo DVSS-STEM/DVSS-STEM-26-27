@@ -1,14 +1,13 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+import static com.pedropathing.api.Paths.*;
 import static com.pedropathing.ivy.Scheduler.schedule;
-import static com.pedropathing.ivy.commands.Commands.instant;
-import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.commands.Commands.*;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 import org.firstinspires.ftc.teamcode.flyWheelStuff.flywheel;
-
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
@@ -26,8 +25,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.flyWheelStuff.flywheel;
 
-@Autonomous(name = "click", group = "Autonomous")
-public class Path2Auto extends LinearOpMode {
+@Autonomous(name = "DO_NOT_USE", group = "Autonomous")
+public class DO_NOT_USE extends LinearOpMode {
 
     private Follower follower;
     private final PoseFactory poseFactory = PoseFactory.degrees();
@@ -48,18 +47,17 @@ public class Path2Auto extends LinearOpMode {
     private final int MAX_STAGE2_VEL = 2700;
     private final int TARGET_FLY_VEL = 2350;
 
-    private boolean flywheelOn = false;
-
     // Poses
-    private final Pose start = poseFactory.of(56, 10.1249, 90);
-    private final Pose point1 = poseFactory.of(56.1932, 22.2898, 89.09);
-    private final Pose path2 = poseFactory.of(13.1841, 120.8787, 173.5418);
-    private final Pose path2Through1 = poseFactory.of(60.3186, 40.8783, 0);
-    private final Pose path2Through2 = poseFactory.of(60.8981, 54.2292, 0);
-    private final Pose path2Through3 = poseFactory.of(61.0913, 71.4702, 0);
-    private final Pose path2Through4 = poseFactory.of(61.0913, 87.2808, 0);
-    private final Pose path2Through5 = poseFactory.of(59.7391, 104.4293, 0);
-    private final Pose path2Through6 = poseFactory.of(48.7047, 118.2826, 0);
+    private final Pose start = poseFactory.of(61.6021, 8, 90);
+    private final Pose point1 = poseFactory.of(61.602, 7.6085, 89.9978);
+    private final Pose path1Start = poseFactory.of(61.602, 7.6085, 90);
+    private final Pose point2 = poseFactory.of(58.7044, 107.5014, 90);
+    private final Pose point3Start = poseFactory.of(58.7044, 107.5014, 90);
+    private final Pose point3 = poseFactory.of(47.1538, 121.3385, 90);
+    private final Pose point4 = poseFactory.of(47.2505, 131.0471, 89.429);
+    private final Pose point5Start = poseFactory.of(47.2505, 131.0471, 90);
+    private final Pose point5 = poseFactory.of(56.8581, 118.5032, 270);
+    private final Pose point6 = poseFactory.of(10.1772, 118.1983, 0);
 
     // Autonomous routine
     public Command autoRoutine() {
@@ -69,10 +67,10 @@ public class Path2Auto extends LinearOpMode {
                 instant(() -> {
                     setFlowerPos(POS_UP);
                     setIntakeServos(1.0);
-                    flywheelOn = true;
+                    flyWheel.setTunedFlyVelocity(TARGET_FLY_VEL);
                 }),
                 follow(follower, path1()),
-                waitMs(7000),
+                waitMs(4000),
                 instant(() -> {
                     setStage2(1.0, -1);
                     setStage1(1.0, -1);
@@ -80,16 +78,45 @@ public class Path2Auto extends LinearOpMode {
                 }),
                 waitMs(5000),
 
+
+                // 2. Drive path1_2 while spinning up flywheel AND running Stage 1 only
+                parallel(
+                        follow(follower, path1_2()),
+                        instant(() -> {
+                            flyWheel.setTunedFlyVelocity(TARGET_FLY_VEL);
+                            setStage1(1.0, -1); // Collects without feeding into flywheel yet
+                        })
+                ),
+
+                // 3. Fire: Run Stage 2 to push game piece into the spinning flywheel
+                instant(() -> setStage2(1.0, -1)),
+                waitMs(1000),
+
+                // Stop both intake stages after shooting
+                instant(() -> {
+                    setStage1(0.0, -1);
+                    setStage2(0.0, -1);
+                }),
+
+                follow(follower, path3()),
+                follow(follower, path4()),
+
+                // 4. Lower flower ramp
+                instant(() -> setFlowerPos(POS_DOWN)),
+                waitMs(0.5),
+
+                follow(follower, path5()),
+                follow(follower, path6()),
+
                 // 5. Turn everything off at the end
                 instant(() -> {
-                    flywheelOn = false;
                     flyWheel.setMotorPower(0);
                     setStage1(0.0, -1);
                     setStage2(0.0, -1);
-                    setIntakeServos(1);
-                }),
-                follow(follower, path2())
+                    setIntakeServos(0.0);
+                })
         );
+
     }
 
     @Override
@@ -121,12 +148,6 @@ public class Path2Auto extends LinearOpMode {
         while (opModeIsActive()) {
             follower.update();
             Scheduler.execute();
-
-            if (flywheelOn) {
-                flyWheel.setTunedFlyVelocity(TARGET_FLY_VEL);
-            } else {
-                flyWheel.setMotorPower(0);
-            }
 
             telemetry.addData("x", follower.pose().x());
             telemetry.addData("y", follower.pose().y());
@@ -175,10 +196,26 @@ public class Path2Auto extends LinearOpMode {
     // --- Paths ---
 
     public Path path1() {
-        return Paths.line(start, point1).tangent();
+        return Paths.line(start, point1).constant(start);
     }
 
-    public Path path2() {
-        return Paths.through(point1, path2Through1, path2Through2, path2Through3, path2Through4, path2Through5, path2Through6, path2).tangent();
+    public Path path1_2() {
+        return Paths.line(path1Start, point2).linear(path1Start, point2);
+    }
+
+    public Path path3() {
+        return Paths.line(point3Start, point3).linear(point3Start, point3);
+    }
+
+    public Path path4() {
+        return Paths.line(point3, point4).tangent();
+    }
+
+    public Path path5() {
+        return Paths.line(point5Start, point5).linear(point5Start, point5);
+    }
+
+    public Path path6() {
+        return Paths.line(point5, point6).constant(point6);
     }
 }

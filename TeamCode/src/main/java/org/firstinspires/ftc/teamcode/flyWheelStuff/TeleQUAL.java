@@ -139,6 +139,12 @@ public class TeleQUAL extends LinearOpMode {
                 double kP = 0.025; // Tune this if it oscillates or turns too slowly
                 turn = Math.max(-1.0, Math.min(1.0, bearing * kP));
                 isLocked = true;
+                /*
+
+                -------------------------------ADD HOLD CODE---------------------------------------
+
+                 */
+
             }
             // Manual Hold Right Stick Button (R3) fallback
             else if (gamepad1.right_stick_button && !Double.isNaN(bearing)) {
