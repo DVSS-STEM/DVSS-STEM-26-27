@@ -47,34 +47,66 @@ public class OUTSIDE_HIVE_4_BALL_WIP extends LinearOpMode {
     private boolean flywheelOn = false;
 
     // Poses
-    private final Pose start = poseFactory.of(56, 10.1249, 90);
-    private final Pose point1 = poseFactory.of(56.1932, 22.2898, 89.09);
-    private final Pose path2 = poseFactory.of(13.1841, 120.8787, 173.5418);
-    private final Pose path2Through1 = poseFactory.of(60.3186, 40.8783, 0);
-    private final Pose path2Through2 = poseFactory.of(60.8981, 54.2292, 0);
-    private final Pose path2Through3 = poseFactory.of(61.0913, 71.4702, 0);
-    private final Pose path2Through4 = poseFactory.of(61.0913, 87.2808, 0);
-    private final Pose path2Through5 = poseFactory.of(59.7391, 104.4293, 0);
-    private final Pose path2Through6 = poseFactory.of(48.7047, 118.2826, 0);
-
+    private final Pose start = poseFactory.of(60.443, 9.159, 90);
+    private final Pose point1 = poseFactory.of(60.3632, 27.5055, 90.2494);
+    private final Pose path1Start = poseFactory.of(60.3632, 27.5055, 90);
+    private final Pose path1 = poseFactory.of(33.4321, 21.1256, 50);
+    private final Pose point3 = poseFactory.of(10.1416, 9.0792, 270);
+    private final Pose point3Control1 = poseFactory.of(7.1957, 20.4282, 0);
+    private final Pose point4 = poseFactory.of(18.7379, 25.9336, 270);
+    private final Pose point5Start = poseFactory.of(18.7379, 25.9336, 270);
+    private final Pose point5 = poseFactory.of(35.4474, 22.0218, 50);
+    private final Pose point6 = poseFactory.of(14.0051, 122.1826, -175.6013);
+    private final Pose point6Control1 = poseFactory.of(29.3625, 117.1118, 0);
+    private final Pose point6Control2 = poseFactory.of(37.8621, 124.0178, 0);
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
                 // 1. Set initial states (Flower up, intake servos on)
 
                 instant(() -> {
-                    setFlowerPos(POS_UP);
+                    setFlowerPos();
                     setIntakeServos(1.0);
                     flywheelOn = true;
                 }),
                 follow(follower, path1()),
-                waitMs(7000),
+                follow(follower, path2()),
+
+                waitMs(3000),
                 instant(() -> {
                     setStage2(1.0, -1);
                     setStage1(1.0, -1);
 
                 }),
                 waitMs(5000),
+
+                instant(() -> {
+                    setStage2(0, -1);
+                    setStage1(1.0, -1);
+
+                }),
+
+                follow(follower, path3()),
+                waitMs(1500),
+                instant(() -> {
+                    setStage2(0, -1);
+                    setStage1(0, -1);
+
+                }),
+                follow(follower, path4()),
+                follow(follower, path5()),
+                instant(() -> {
+                    setStage2(1, -1);
+                    setStage1(0, -1);
+
+                }),
+                waitMs(1000),
+                instant(() -> {
+                    setStage2(1, -1);
+                    setStage1(1, -1);
+
+                }),
+                waitMs(2000),
 
                 // 5. Turn everything off at the end
                 instant(() -> {
@@ -84,7 +116,8 @@ public class OUTSIDE_HIVE_4_BALL_WIP extends LinearOpMode {
                     setStage2(0.0, -1);
                     setIntakeServos(1);
                 }),
-                follow(follower, path2())
+                follow(follower, path5())
+
         );
     }
 
@@ -109,7 +142,6 @@ public class OUTSIDE_HIVE_4_BALL_WIP extends LinearOpMode {
         flyWheel = new flywheel();
         flywheel.init(hardwareMap);
 
-        setFlowerPos(POS_UP);
 
         waitForStart();
         schedule(autoRoutine());
@@ -140,9 +172,9 @@ public class OUTSIDE_HIVE_4_BALL_WIP extends LinearOpMode {
 
     // --- Helper Methods ---
 
-    private void setFlowerPos(double pos) {
-        rightFlwServo.setPosition(1.0 - pos);
-        leftFlwServo.setPosition(pos);
+    private void setFlowerPos() {
+        rightFlwServo.setPosition(0.90);
+        leftFlwServo.setPosition(0.1);
     }
 
     private void setIntakeServos(double power) {
@@ -175,6 +207,22 @@ public class OUTSIDE_HIVE_4_BALL_WIP extends LinearOpMode {
     }
 
     public Path path2() {
-        return Paths.through(point1, path2Through1, path2Through2, path2Through3, path2Through4, path2Through5, path2Through6, path2).tangent();
+        return Paths.line(path1Start, path1).linear(path1Start, path1);
+    }
+
+    public Path path3() {
+        return Paths.curve(path1, point3Control1, point3).constant(point3);
+    }
+
+    public Path path4() {
+        return Paths.line(point3, point4).constant(point4);
+    }
+
+    public Path path5() {
+        return Paths.line(point5Start, point5).linear(point5Start, point5);
+    }
+
+    public Path path6() {
+        return Paths.curve(point5, point6Control1, point6Control2, point6).tangent();
     }
 }

@@ -133,7 +133,7 @@ public class TeleQUAL extends LinearOpMode {
             boolean isLocked = false;
 
             // Auto-Lock Mode: Stops translation and auto-adjusts heading when target is detected
-            if (autoLockMode && !Double.isNaN(bearing)) {
+            if (autoLockMode && !Double.isNaN(bearing) && !(targetRPM == 2350)) {
                 forward = 0;
                 lateral = 0;
                 double kP = 0.025; // Tune this if it oscillates or turns too slowly
@@ -196,6 +196,9 @@ public class TeleQUAL extends LinearOpMode {
             }
 
             stage2Motor.setVelocity((-stgVel) * stgdir * maxIntakeVel);
+            if (stgdir == 1) {
+                telemetry.addData("Intake backwards"," ♥♥♥♥♥♥♥♥♥♥♥♥♥");
+            }
             telemetry.addData("stg Velocity:", stage2Motor.getVelocity() / 28 * 60);
             telemetry.addData("stg Velocity after reduction:", (stage2Motor.getVelocity() / 28 * 60) / 4);
             telemetry.addData("stg Velocity set point:", ((int) stgVel) / 28 * 60);
@@ -254,12 +257,15 @@ public class TeleQUAL extends LinearOpMode {
 
         // 3. Exit velocity (in/s)
         double denom = 2.0 * Math.pow(Math.cos(theta), 2) * (d * Math.tan(theta) - deltaH);
-        if (denom <= 0) return 2350; // Fallback if target is too close/steep for 27 deg
+        if (denom <= 0){
+            telemetry.addData("DOOOOONT","SHOOOOOOOOOOOOOOOOOT");
+            return 2350; // Fallback if target is too close/steep for 27 deg
+        }
         double v0 = Math.sqrt((g * d * d) / denom);
 
         // 4. Convert to RPM
         double wheelDiameter = 4;     // REPLACE with your flywheel diameter in inches
-        double slipFactor = 1.2;       // Tune this (~0.5 for single wheel, ~0.9 for dual wheel)
+        double slipFactor = 1.4;       // Tune this (~0.5 for single wheel, ~0.9 for dual wheel)
         double rpm = (v0 / (Math.PI * wheelDiameter * slipFactor)) * 60.0;
 
         return rpm;
